@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GA4 老手判讀手冊 — 數據解讀 × 設定排雷</title>
+<style>
+  :root{
+    --bg:#0e1117; --panel:#161b22; --panel2:#1c2230; --ink:#e6edf3; --muted:#9aa7b5;
+    --line:#2a3240; --accent:#4ea1ff; --green:#3fb950; --amber:#d29922; --red:#f85149;
+    --pill:#21314a; --code:#0b0f15;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,"PingFang TC","Microsoft JhengHei",system-ui,Segoe UI,Roboto,sans-serif;
+    line-height:1.75;font-size:16px}
+  .wrap{max-width:920px;margin:0 auto;padding:0 20px 120px}
+  header.hero{padding:64px 20px 40px;text-align:center;border-bottom:1px solid var(--line);
+    background:radial-gradient(1200px 400px at 50% -120px,rgba(78,161,255,.18),transparent)}
+  .hero .kicker{color:var(--accent);font-weight:700;letter-spacing:.18em;font-size:13px;text-transform:uppercase}
+  .hero h1{font-size:34px;margin:.4em 0 .2em;line-height:1.25}
+  .hero p{color:var(--muted);max-width:680px;margin:.4em auto 0}
+  .hero .meta{margin-top:18px;color:var(--muted);font-size:13px}
+  h2{font-size:24px;margin:56px 0 14px;padding-top:12px;border-top:1px solid var(--line)}
+  h2 .no{color:var(--accent);font-variant-numeric:tabular-nums;margin-right:10px}
+  h3{font-size:18px;margin:28px 0 8px;color:#cdd9e5}
+  p{margin:10px 0}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  ul,ol{padding-left:22px;margin:10px 0}
+  li{margin:6px 0}
+  code{background:var(--code);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:.9em;
+    font-family:"SF Mono",Menlo,Consolas,monospace;color:#ffd9a8}
+  .lead{font-size:17px;color:#cdd9e5}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:18px 0}
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14.5px;overflow:hidden;
+    border:1px solid var(--line);border-radius:10px}
+  th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{background:var(--panel2);color:#cdd9e5;font-weight:700}
+  tr:last-child td{border-bottom:none}
+  td code{white-space:nowrap}
+  .callout{border-radius:10px;padding:14px 16px 14px 18px;margin:16px 0;border-left:4px solid var(--accent);
+    background:rgba(78,161,255,.08)}
+  .callout.warn{border-left-color:var(--amber);background:rgba(210,153,34,.08)}
+  .callout.danger{border-left-color:var(--red);background:rgba(248,81,73,.08)}
+  .callout.ok{border-left-color:var(--green);background:rgba(63,185,80,.08)}
+  .callout b{color:#fff}
+  .tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;
+    background:var(--pill);color:#bcd3f5;margin-right:6px}
+  .tag.g{background:rgba(63,185,80,.18);color:#7ee787}
+  .tag.a{background:rgba(210,153,34,.18);color:#e3b341}
+  .tag.r{background:rgba(248,81,73,.18);color:#ff9a93}
+  .toc{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin:30px 0}
+  .toc h4{margin:0 0 10px;color:var(--muted);font-size:13px;letter-spacing:.1em;text-transform:uppercase}
+  .toc ol{columns:2;column-gap:34px;margin:0;padding-left:18px}
+  .toc a{color:#cdd9e5}
+  .funnel{font-family:"SF Mono",Menlo,monospace;background:var(--code);border:1px solid var(--line);
+    border-radius:10px;padding:16px 18px;color:#9fe6b0;font-size:14px;overflow-x:auto;line-height:2}
+  .kpi{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0}
+  .kpi div{flex:1;min-width:150px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .kpi .n{font-size:22px;font-weight:800;color:#fff}
+  .kpi .l{font-size:12.5px;color:var(--muted)}
+  .check li{list-style:none;position:relative;padding-left:6px}
+  .check li::before{content:"☐";position:absolute;left:-20px;color:var(--accent)}
+  hr{border:none;border-top:1px solid var(--line);margin:40px 0}
+  .src{font-size:14px}
+  .src li{margin:4px 0}
+  footer{color:var(--muted);font-size:13px;text-align:center;margin-top:60px;padding-top:24px;border-top:1px solid var(--line)}
+  .pill-row{margin:6px 0 2px}
+  .small{font-size:13.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="kicker">PRACTITIONER FIELD GUIDE</div>
+  <h1>GA4 老手判讀手冊</h1>
+  <p>不是教你按哪個鈕,而是教你像資深分析師一樣<strong>「先懷疑設定、再相信數字」</strong>——看懂流量管道、事件、互動率背後的真相與陷阱。</p>
+  <div class="meta">繁體中文 · 整理自 Google 官方文件與 GA4 專家來源 · 2026 版</div>
+</header>
+
+<div class="wrap">
+
+  <nav class="toc">
+    <h4>目錄</h4>
+    <ol>
+      <li><a href="#s0">核心心法:數據可信度只有七成</a></li>
+      <li><a href="#s1">三個範圍:User / Session / Event 不能混用</a></li>
+      <li><a href="#s2">使用者 vs 工作階段 vs 活躍使用者</a></li>
+      <li><a href="#s3">流量管道完整定義表(官方)</a></li>
+      <li><a href="#s4">Direct 是垃圾桶,不是鐵粉</a></li>
+      <li><a href="#s5">Referral 最高?先看是誰連你</a></li>
+      <li><a href="#s6">Unassigned vs (not set) 的差別</a></li>
+      <li><a href="#s7">UTM:七成可信度的關鍵</a></li>
+      <li><a href="#s8">事件四大類 + 關鍵事件</a></li>
+      <li><a href="#s9">互動率:判斷流量品質的照妖鏡</a></li>
+      <li><a href="#s10">漏斗遞減是常態,看「掉多少」</a></li>
+      <li><a href="#s11">資料門檻與取樣:小站的陷阱</a></li>
+      <li><a href="#s12">老手 30 秒體檢清單</a></li>
+      <li><a href="#s13">GA4 + GSC 搭配看:兩張地圖拼出完整故事</a></li>
+      <li><a href="#s14">小站實戰:前 1000 個使用者怎麼看</a></li>
+      <li><a href="#s15">自訂事件實戰:工具型網站該追什麼</a></li>
+      <li><a href="#s16">GA4 x AdSense:看懂廣告收益從哪來</a></li>
+      <li><a href="#s17">Looker Studio 免費儀表板:一頁看完所有數據</a></li>
+      <li><a href="#src">資料來源</a></li>
+    </ol>
+  </nav>
+
+  <!-- 0 -->
+  <h2 id="s0"><span class="no">00</span>核心心法:數據可信度只有七成</h2>
+  <p class="lead">新手看 GA4:「喔,Direct 很多,代表很多人直接來。」<br>老手看 GA4:「Direct 很多?<strong>先去檢查 UTM 跟跳轉設定。</strong>」</p>
+  <p>GA4 的數字能不能信,<strong>七成取決於你有沒有把追蹤設定做對</strong>(UTM、排除清單、跨網域、同意聲明)。設定有破口時,真實來源會被沖進 <code>Direct</code> / <code>Referral</code> / <code>Unassigned</code> 這幾個「垃圾桶」,數字看起來照樣漂亮,結論卻是錯的。</p>
+  <div class="callout"><b>整本手冊的一句話總結:</b>任何一個維度「異常高」,第一反應不是相信它,而是<strong>點進去拆解它</strong>。會拆,你就是老手。</div>
+
+  <!-- 1 -->
+  <h2 id="s1"><span class="no">01</span>三個範圍:User / Session / Event 不能混用</h2>
+  <p>GA4 每個指標都綁定一個「<strong>範圍(scope)</strong>」,跨範圍硬湊在一起就會算出誤導性的數字。這是最多人栽的底層觀念。</p>
+  <table>
+    <tr><th>範圍</th><th>記錄層級</th><th>代表指標</th></tr>
+    <tr><td><b>使用者 User</b></td><td>一個人在一段期間(預設追蹤週期)內的所有行為總和</td><td>活躍使用者、新使用者</td></tr>
+    <tr><td><b>工作階段 Session</b></td><td>單一次造訪(一次逛站)</td><td>工作階段數、互動率、平均參與時間</td></tr>
+    <tr><td><b>事件 Event</b></td><td>單一個動作(看一頁、捲一次、點一下)</td><td>事件計數、轉換次數</td></tr>
+  </table>
+  <div class="callout warn"><b>常見誤用:</b>拿「使用者數」去除「事件數」算比例,或把 Session 指標跟 User 指標放同一張表比大小——數字會兜不攏,因為它們根本不是同一顆算盤算的。</div>
+
+  <!-- 2 -->
+  <h2 id="s2"><span class="no">02</span>使用者 vs 工作階段 vs 活躍使用者</h2>
+  <ul>
+    <li><b>總使用者(Total Users)</b>:所有至少觸發過一個事件的人。</li>
+    <li><b>活躍使用者(Active Users)</b>:有「有效互動」的人。<strong>GA4 報表裡只寫「使用者」時,指的幾乎都是活躍使用者</strong>,不是總使用者——這是 GA4 跟舊版最大的差異之一。</li>
+    <li><b>工作階段(Sessions)</b>:造訪次數。一個人一天來三次 = 1 位使用者、3 個工作階段。</li>
+  </ul>
+  <div class="callout"><b>判讀技巧:</b>看「工作階段 ÷ 使用者」。比值接近 1 = 大家來一次就不回頭(像你截圖 <code>first_visit</code> 佔九成);比值明顯大於 1 = 有回訪黏著度。<span class="small">注意:Active Users、Sessions 這類高基數指標,GA4 是用 HyperLogLog++ 機率演算法「估算」的,小數點不必當聖旨。</span></div>
+
+  <!-- 3 -->
+  <h2 id="s3"><span class="no">03</span>流量管道完整定義表(官方)</h2>
+  <p>GA4 用 <code>source / medium</code>(來源/媒介)自動把每次造訪歸到一個「<strong>預設管道(Default channel group)</strong>」。Google 的預設定義<strong>不能編輯</strong>,但你可以另建「自訂管道」。下面是最常見的幾種:</p>
+  <table>
+    <tr><th>管道</th><th>中文</th><th>白話定義</th><th>典型 medium</th></tr>
+    <tr><td><b>Organic Search</b></td><td>自然搜尋</td><td>從 Google/Bing 等搜尋引擎的<strong>免費</strong>結果點進來</td><td><code>organic</code></td></tr>
+    <tr><td><b>Paid Search</b></td><td>付費搜尋</td><td>搜尋引擎的<strong>廣告</strong>(Google Ads)</td><td><code>cpc</code> / <code>ppc</code></td></tr>
+    <tr><td><b>Direct</b></td><td>直接</td><td>直接輸入網址、書籤,<strong>或來源抓不到</strong></td><td><code>(none)</code></td></tr>
+    <tr><td><b>Referral</b></td><td>參照連結</td><td>從<strong>其他網站</strong>的連結點來(非搜尋、非社群)</td><td><code>referral</code></td></tr>
+    <tr><td><b>Organic Social</b></td><td>自然社群</td><td>FB/IG/LINE 等社群的<strong>免費</strong>貼文</td><td><code>social</code></td></tr>
+    <tr><td><b>Paid Social</b></td><td>付費社群</td><td>社群<strong>廣告</strong></td><td><code>cpc</code>+社群來源</td></tr>
+    <tr><td><b>Email</b></td><td>電子郵件</td><td>從 email 連結點進來(需正確設 UTM)</td><td><code>email</code></td></tr>
+    <tr><td><b>Unassigned</b></td><td>未指定</td><td>有來源資料但<strong>對不上任何規則</strong></td><td>非標準 medium</td></tr>
+  </table>
+  <div class="callout warn"><b>老手提醒:</b>GA4 是靠你的 <code>utm_medium</code> 去「對表」分類的。只要你用了它不認得的 medium(例如 <code>utm_medium=pdf</code>、<code>utm_medium=qrcode</code>),它對不上規則 → 直接丟進 <strong>Unassigned</strong>。要嘛用它認得的標準值,要嘛自建自訂管道規則。</div>
+
+  <!-- 4 -->
+  <h2 id="s4"><span class="no">04</span>Direct 是垃圾桶,不是鐵粉</h2>
+  <p>真正「我手打網址、我存書籤」的人當然有,但 <code>Direct</code> 真正的身分是 GA 的<strong>備胎桶</strong>:只要來源訊號掉了,一律蓋上 Direct 的章。</p>
+  <h3>什麼情況會害真實來源被沖進 Direct?</h3>
+  <ul>
+    <li>從 <b>App</b>(FB、IG、LINE 內建瀏覽器)點出來,referrer 常常遺失。</li>
+    <li><b>http → https</b> 或跨網域跳轉,把 referrer 清掉。</li>
+    <li><b>短連結 / 廣告沒設 UTM</b>(例如 Lihi、pse.is 沒掛參數)。</li>
+    <li>從 <b>PDF、Email 軟體、即時通訊</b>點連結。</li>
+  </ul>
+  <div class="kpi">
+    <div><div class="n">10–25%</div><div class="l">Direct 占比的健康區間</div></div>
+    <div><div class="n">&gt; 40–50%</div><div class="l">該去查設定的警戒線</div></div>
+  </div>
+  <div class="callout"><b>類比:</b>Direct 就像郵局收到一堆<strong>沒寫寄件人</strong>的信。你不能說「好多信是郵局自己寄的」——是寄件人沒寫而已,GA 只好蓋 Direct。</div>
+
+  <!-- 5 -->
+  <h2 id="s5"><span class="no">05</span>Referral 最高?先看「是誰連你」</h2>
+  <p>Referral 占比衝高(例如 200/300),一樣<strong>有兩種劇本</strong>,不點進去看網域不能下結論:</p>
+  <h3><span class="tag g">情況 A</span>真的很多外部網站連你(好事)</h3>
+  <p>論壇、新聞、部落格、合作夥伴貼了你的連結。代表站外能見度好。</p>
+  <h3><span class="tag r">情況 B</span>分類錯的「假 Referral」(很常見)</h3>
+  <ul>
+    <li><b>社群被誤判:</b><code>l.facebook.com</code>、<code>lm.facebook.com</code>、<code>instagram.com</code> 其實是社群,卻因沒設 UTM 被當成一般網站連來。</li>
+    <li><b>短連結現形:</b><code>lihi.cc</code>、<code>pse.is</code> 這種中轉服務,變成 Referral 的來源——你看到的是中轉站,不是真正源頭。</li>
+    <li><b>自我參照(self-referral):</b>金流頁、登入頁、子網域跳轉,變成「自己連自己」。</li>
+  </ul>
+  <div class="callout ok"><b>解法:</b>把不該算來源的網域加進「<strong>不列入參照的網域清單</strong>」(舊稱 referral exclusion;GA4 路徑:管理 → 資料串流 → 設定代碼 → 列出不需要的參照網址)。GA4 會對符合的事件加上 <code>ignore_referrer=true</code>,把它還原成正確管道。跨子網域則要另外設<strong>跨網域追蹤</strong>。</div>
+
+  <!-- 6 -->
+  <h2 id="s6"><span class="no">06</span>Unassigned vs (not set):長得像,意義不同</h2>
+  <table>
+    <tr><th>名稱</th><th>出現位置</th><th>意思</th></tr>
+    <tr><td><b>Unassigned</b></td><td>管道分組(Channel)欄</td><td>「<strong>有</strong>來源/媒介資料,但<strong>對不上</strong>任何管道規則」</td></tr>
+    <tr><td><b>(not set)</b></td><td>來源、到達網頁、活動等維度欄</td><td>「該欄位<strong>根本沒有資料</strong>」(GA 還沒收到或無法判定)</td></tr>
+  </table>
+  <p>一句話:<b>Unassigned = 分不了類;(not set) = 沒資料。</b> 兩者常一起出現,根因多半都是 <strong>UTM 沒設好</strong> 或標籤觸發順序、跨網域、伺服器端(Measurement Protocol)設定有問題。</p>
+  <div class="callout warn"><b>正常 vs 異常:</b>Unassigned 一般站落在 <strong>3–10%</strong> 算正常;如果<strong>突然從 5% 跳到 25%</strong>,通常是某次改版、上了新廣告活動、或標籤壞掉,要立刻查。</div>
+
+  <!-- 7 -->
+  <h2 id="s7"><span class="no">07</span>UTM:七成可信度的關鍵</h2>
+  <p>UTM 就是你<strong>手動幫連結貼上來源標籤</strong>,GA 就不用猜、也不會丟進垃圾桶。所有對外連結(廣告、EDM、社群貼文、短連結、QR Code)都該掛。</p>
+  <div class="funnel">https://你的網站.com/promo<b style="color:#ffd9a8">?utm_source=facebook&amp;utm_medium=paid_social&amp;utm_campaign=618_sale</b></div>
+  <table>
+    <tr><th>參數</th><th>意思</th><th>範例</th></tr>
+    <tr><td><code>utm_source</code></td><td>哪個平台/來源</td><td><code>facebook</code> / <code>newsletter</code></td></tr>
+    <tr><td><code>utm_medium</code></td><td>哪種管道(<b>決定分類</b>)</td><td><code>cpc</code> / <code>email</code> / <code>social</code></td></tr>
+    <tr><td><code>utm_campaign</code></td><td>哪個活動</td><td><code>618_sale</code></td></tr>
+  </table>
+  <div class="callout danger"><b>頭號地雷:大小寫與拼法不一致。</b><code>Email</code>、<code>e-mail</code>、<code>mail</code> 在 GA 眼中是三個不同管道,會把同一批流量拆散。<strong>最有效的修法不是技術,是紀律</strong>:做一份全公司共用、有版本日期的「UTM 命名規範表」,行銷/業務/外包都照填。</div>
+
+  <!-- 8 -->
+  <h2 id="s8"><span class="no">08</span>事件四大類 + 關鍵事件</h2>
+  <p>看懂事件分類,你就知道哪些是「免費自動有的」、哪些是「工程師特地設的」。</p>
+  <table>
+    <tr><th>類型</th><th>怎麼來</th><th>常見事件</th></tr>
+    <tr><td><span class="tag">① 自動收集</span></td><td>裝好就有,免設定</td><td><code>session_start</code> <code>first_visit</code> <code>user_engagement</code></td></tr>
+    <tr><td><span class="tag">② 加強型評估</span></td><td>開一個開關就有,免寫程式</td><td><code>page_view</code> <code>scroll</code> <code>click</code>(外連) <code>file_download</code></td></tr>
+    <tr><td><span class="tag">③ 建議事件</span></td><td>Google 給的標準命名,要自己設</td><td><code>purchase</code> <code>sign_up</code> <code>add_to_cart</code></td></tr>
+    <tr><td><span class="tag">④ 自訂事件</span></td><td>團隊自己定義,追自家按鈕</td><td>(各家不同,例如某個 CTA 點擊)</td></tr>
+  </table>
+  <h3>關鍵事件(Key event,舊稱「轉換」)</h3>
+  <p>把生意上最在乎的事件(完成註冊、送出表單、完成購買)在 GA4 裡<strong>標記為「關鍵事件」</strong>,它就會被特別追蹤、算進「轉換率」。這是把一個「普通點擊」升級成「成效指標」的方法。</p>
+  <div class="callout"><b>判讀重點:</b>用標準/建議命名(如 <code>purchase</code>、<code>sign_up</code>)能解鎖更完整的內建報表;自訂命名雜亂(同一動作三種名字)會讓報表碎掉。看公司 GA4 健不健康,瞄一眼事件命名一不一致就知道。</div>
+
+  <!-- 9 -->
+  <h2 id="s9"><span class="no">09</span>互動率:判斷流量品質的照妖鏡</h2>
+  <p>GA4 取消了舊版「跳出率」,改看<strong>互動率(Engagement rate)</strong>。一個「<strong>互動工作階段</strong>」只要符合<strong>任一條件</strong>即成立:</p>
+  <ul>
+    <li>停留 <b>超過 10 秒</b>,或</li>
+    <li>觸發了 <b>關鍵事件</b>,或</li>
+    <li>產生 <b>2 個以上的 page_view</b>。</li>
+  </ul>
+  <div class="kpi">
+    <div><div class="n">~56%</div><div class="l">全產業中位數(站台層級)</div></div>
+    <div><div class="n">45–60%</div><div class="l">資訊型/部落格內容常見區間</div></div>
+    <div><div class="n">&gt; 60%</div><div class="l">產品/服務頁算不錯</div></div>
+  </div>
+  <div class="callout"><b>老手心態:</b>別追逐單一「業界平均」——範圍從 40% 到 90% 都有,產業差異極大。<strong>真正該做的是先抓自己網站的基線,再看「異常偏移」</strong>。某頁互動率突然掉一截,那頁就是體驗破口。</div>
+  <p class="small">補充:廣告/機器人/誤導點擊帶進來的「假流量」,互動率通常很低——所以互動率也是<strong>檢查流量品質</strong>的照妖鏡。一個來源量大但互動率超低,要懷疑流量真實性。</p>
+
+  <!-- 10 -->
+  <h2 id="s10"><span class="no">10</span>漏斗遞減是常態,看「掉多少」</h2>
+  <p>事件天生「由多到少」遞減,越需要主動做的動作數字越小。<strong>這是正常的,不是壞掉。</strong></p>
+  <div class="funnel">看頁面 page_view ……………… 365
+有效互動 user_engagement … 93
+捲到底 scroll ………………… 47
+點按鈕 click …………………… 32
+完成關鍵事件 …………………… 個位數</div>
+  <div class="callout"><b>判讀方法:</b>不要盯絕對數字,要算<strong>每一層的留存比例</strong>。哪一層掉得特別兇,那層就是要優化的破口(例如「進了頁卻幾乎沒人捲」= 開頭沒抓住人;「捲到底卻沒人點 CTA」= 行動呼籲不夠力)。</div>
+
+  <!-- 11 -->
+  <h2 id="s11"><span class="no">11</span>資料門檻與取樣:小站的隱形陷阱</h2>
+  <p>看到報表某些列變成空白、或標示「已套用資料門檻」,先別以為壞掉。GA4 有兩種會「動你數字」的機制,意義完全不同:</p>
+  <table>
+    <tr><th>機制</th><th>目的</th><th>什麼時候發生</th></tr>
+    <tr><td><b>資料門檻 Thresholding</b></td><td><b>隱私</b>:資料量太小、可能識別個人時,把該列<strong>隱藏</strong></td><td>低流量站(每日不到約 1,000 人)、或報表含人口/興趣等敏感訊號、含使用者指標時</td></tr>
+    <tr><td><b>取樣 Sampling</b></td><td><b>效能</b>:資料量超過配額時,只抽一部分來估算</td><td>大流量站 + 大日期範圍 + 複雜探索</td></tr>
+  </table>
+  <div class="callout warn"><b>對你這種新站/小站特別重要:</b>流量越少,<strong>資料門檻套用得越兇</strong>。所以早期分析<strong>別用太短的日期範圍</strong>(例如只看 1 天),拉長到 7–28 天能減少被隱藏的列。要看原始未門檻資料,進階做法是接 BigQuery 匯出。</div>
+
+  <!-- 12 -->
+  <h2 id="s12"><span class="no">12</span>老手 30 秒體檢清單</h2>
+  <p>拿到任何一個 GA4(包含驗收別人做的),照這張表掃一遍,有問題立刻現形:</p>
+  <div class="panel">
+    <ul class="check">
+      <li><b>即時報表有資料嗎?</b>打開網站,30 秒內在「即時」看到自己 → 追蹤碼有效。</li>
+      <li><b>page_view 有在跳嗎?</b>缺它 = 最嚴重,等於沒在記瀏覽。</li>
+      <li><b>有沒有重複代碼?</b>用 Chrome「Google Tag Assistant」測,一頁只該觸發一個 GA4 代碼,否則數字翻倍失真。</li>
+      <li><b>Direct 占比 &gt; 40%?</b>懷疑 UTM/跳轉漏設,不是人氣高。</li>
+      <li><b>Unassigned &gt; 10% 或暴增?</b>查非標準 utm_medium、標籤觸發順序、跨網域。</li>
+      <li><b>Referral 前幾名是誰?</b>出現社群網域/短連結/自家網域 = 假 Referral,要補 UTM 或設排除清單。</li>
+      <li><b>事件命名一致嗎?</b>同一動作多種名字 = 報表會碎。</li>
+      <li><b>內部流量排除了嗎?</b>員工自己的造訪該排掉(管理 → 資料串流 → 設定代碼 → 排除內部流量),否則灌水。</li>
+      <li><b>關鍵事件設了沒?</b>沒標 Key event = 沒有「轉換」可看,等於只記了一堆動作卻沒定義成功。</li>
+      <li><b>日期範圍夠長嗎?</b>小站別只看 1 天,避免被資料門檻隱藏。</li>
+    </ul>
+  </div>
+  <div class="callout ok"><b>記住整本的精神:</b>看到漂亮數字先別開心,看到難看數字也先別慌——<strong>先拆解、先懷疑設定</strong>。能把一個異常數字還原成「喔,原來是 XX 沒設好」,你就從看報表的人,變成讀數據的人了。</div>
+
+  <!-- 13 -->
+  <h2 id="s13"><span class="no">13</span>GA4 + GSC 搭配看:兩張地圖拼出完整故事</h2>
+  <p class="lead">GA4 告訴你「使用者進站之後做了什麼」,GSC 告訴你「使用者怎麼在 Google 搜尋結果裡找到你的」。<br>兩張地圖各管一半,拼起來才是完整的使用者旅程。</p>
+  <p>很多人問:「為什麼 GSC 說 6 個點擊,GA4 卻只有 2 個使用者?」——因為它們<strong>根本不是同一把尺</strong>。GSC 的「點擊」是 Google 搜尋結果頁上的點擊次數,GA4 的「工作階段」是追蹤碼成功觸發後才算。中間會掉人:載入太慢、追蹤碼被擋、同一個人短時間內點了多次(GSC 算多次點擊,GA4 可能只算一個工作階段)。</p>
+  <h3>實戰組合技</h3>
+  <ul>
+    <li><b>GSC 看曝光 → GA4 看互動:</b>先在 GSC 找到哪些關鍵字帶來曝光,再到 GA4 看這些人進來後的互動率和平均參與時間。曝光高但互動率低 = 標題吸引了錯誤的人,內容跟搜尋意圖不匹配。</li>
+    <li><b>GSC 找排名 8-20 的關鍵字:</b>這些字有曝光、沒什麼點擊,代表你的頁面出現在搜尋結果第一、二頁但沒人想點。優化 <code>title</code> 和 <code>meta description</code> 提高 CTR,是性價比最高的動作。</li>
+    <li><b>GA4 高互動頁面 → 回 GSC 挖關鍵字:</b>找到互動率最高的頁面,回 GSC 看這頁吃了哪些搜尋字。這些字就是你的優勢領域,加碼寫相關內容、做內部連結,把優勢放大。</li>
+  </ul>
+  <h3>GA4 vs GSC 指標對照</h3>
+  <table>
+    <tr><th>你想知道的</th><th>GA4 指標</th><th>GSC 指標</th><th>差異說明</th></tr>
+    <tr><td>有多少人來</td><td>工作階段 / 使用者</td><td>點擊</td><td>GA4 要追蹤碼觸發才算;GSC 在搜尋結果頁就算</td></tr>
+    <tr><td>有多少人看到你</td><td>瀏覽量(站內)</td><td>曝光(搜尋結果)</td><td>完全不同的「看到」:一個在站內,一個在 Google</td></tr>
+    <tr><td>排名多少</td><td>無此指標</td><td>平均排名</td><td>GA4 不知道你排第幾,這是 GSC 獨有的</td></tr>
+    <tr><td>內容有沒有抓住人</td><td>互動率 / 平均參與時間</td><td>無此指標</td><td>GSC 不知道進站後的事,這是 GA4 獨有的</td></tr>
+  </table>
+  <div class="callout"><b>不要試圖讓兩邊數字一致。</b>GSC 算的是搜尋結果頁上的行為,GA4 算的是站內行為,定義不同、計算時區不同、取樣方式也不同。兩邊差 20-30% 是常態,不是你設定壞了。把它們當兩張互補的地圖來讀,而不是兩本應該一樣的帳本。</div>
+
+  <!-- 14 -->
+  <h2 id="s14"><span class="no">14</span>小站實戰:前 1000 個使用者怎麼看</h2>
+  <p class="lead">你的站一天 2 個人,GA4 報表幾乎空白——這是正常的,不要慌。<br>所有新站都經歷過這個階段,重點是知道「現在該看什麼、不該看什麼」。</p>
+  <h3>小站前期不要看什麼</h3>
+  <ul>
+    <li><b>不要盯「使用者數」:</b>一天 2 個人,漲到 4 個你會很興奮,掉到 0 你會很沮喪——但樣本這麼小,波動完全沒有統計意義。不如去寫下一篇文章。</li>
+    <li><b>不要看「轉換率」:</b>分母太小,算出來的百分比毫無參考價值。100 個人裡 3 個轉換是 3%,2 個人裡 1 個轉換是 50%——後者不代表你的站很強。</li>
+  </ul>
+  <h3>小站前期應該看什麼</h3>
+  <ul>
+    <li><b>哪些頁面被看:</b>GA4 → 報表 → 參與度 → 頁面和畫面。看哪些頁面有人來,代表 Google 開始推哪些內容。有人來的頁面 = 活著的;沒人來的 = 還沒被索引,或內容不符搜尋意圖。</li>
+    <li><b>平均參與時間:</b>有人來,但只待 3 秒就走 = 內容沒抓住人。如果某頁平均參與時間超過 30 秒,恭喜,那頁的內容是有效的。</li>
+    <li><b>scroll 事件:</b>GA4 的 scroll 事件預設是「捲到頁面 90%」才觸發。如果 scroll 次數除以 page_view 超過 40%,代表將近一半的人真的看完了,內容夠吸引人。</li>
+  </ul>
+  <div class="kpi">
+    <div><div class="n">&gt; 30 秒</div><div class="l">平均參與時間:小站的健康門檻</div></div>
+    <div><div class="n">&gt; 40%</div><div class="l">scroll / page_view 比:代表有人真的看完</div></div>
+    <div><div class="n">28 天</div><div class="l">最短建議日期範圍(避免資料門檻)</div></div>
+  </div>
+  <h3>陷阱:報表空白不代表壞掉</h3>
+  <p>前面第 11 章講的「資料門檻」在小站特別兇。流量太少時,GA4 會隱藏很多維度的數據。解法很簡單:<strong>把日期範圍拉長到 28 天</strong>,累積的資料量夠了,隱藏的列就會慢慢出現。</p>
+  <div class="callout"><b>前 1000 個使用者最重要的不是數字,是「哪些頁面活著、哪些是死的」。</b>活著的頁面代表 Google 認為你的內容跟某些搜尋意圖匹配,死的頁面可能需要重寫標題、調整內容、或加內部連結讓 Google 重新爬。這個判斷比任何數字都有價值。</div>
+
+  <!-- 15 -->
+  <h2 id="s15"><span class="no">15</span>自訂事件實戰:工具型網站該追什麼</h2>
+  <p class="lead">工具型網站(計算器、轉換器、查詢工具)跟內容型網站追的東西不一樣。<br>內容站追「有沒有看完文章」,工具站追「有沒有完成一次計算」。</p>
+  <h3>計算器/工具站建議追蹤的事件</h3>
+  <table>
+    <tr><th>事件名稱</th><th>觸發時機</th><th>為什麼重要</th></tr>
+    <tr><td><code>calculate_complete</code></td><td>使用者填完所有欄位、完成一次計算</td><td>這是你的「核心轉換」:有人真的用了你的工具</td></tr>
+    <tr><td><code>share_result</code></td><td>點了分享按鈕(複製連結、分享到社群)</td><td>使用者覺得結果有價值,願意分享 = 最強的正面訊號</td></tr>
+    <tr><td><code>stock_search</code></td><td>使用了個股搜尋功能</td><td>知道使用者在查哪些股票,幫助你決定要加哪些內容</td></tr>
+    <tr><td><code>tool_switch</code></td><td>從一個工具切換到另一個工具</td><td>了解工具之間的使用路徑,哪些工具會串著用</td></tr>
+    <tr><td><code>history_click</code></td><td>點了計算歷史裡的某一筆紀錄</td><td>代表使用者會回來查舊紀錄,是黏著度的好指標</td></tr>
+  </table>
+  <h3>怎麼設:兩種方法</h3>
+  <ul>
+    <li><b>GTM(Google Tag Manager):</b>不用改程式碼,在 GTM 後台設定觸發條件和代碼。適合不想碰程式碼的人,但要先把 GTM 容器裝好。</li>
+    <li><b>直接在程式碼裡加:</b>在按鈕的 click handler 裡加 <code>gtag('event', 'calculate_complete', { stock_id: '2330', tool: 'dividend_calc' })</code>。更直接,但每次改都要部署。</li>
+  </ul>
+  <h3>事件命名規範</h3>
+  <table>
+    <tr><th>規則</th><th>好的範例</th><th>壞的範例</th></tr>
+    <tr><td>全部用 <code>snake_case</code></td><td><code>calculate_complete</code></td><td><code>CalculateComplete</code>、<code>calculate-complete</code></td></tr>
+    <tr><td>統一前綴分類</td><td><code>tool_switch</code>、<code>tool_reset</code></td><td><code>switchTool</code>、<code>reset_calculator</code></td></tr>
+    <tr><td>帶有意義的參數</td><td><code>{ tool: 'dividend_calc', stock_id: '2330' }</code></td><td><code>{ value: 'clicked' }</code></td></tr>
+  </table>
+  <h3>設完之後:標記關鍵事件</h3>
+  <p>把 <code>calculate_complete</code> 和 <code>share_result</code> 在 GA4 後台標記為<strong>關鍵事件(Key event)</strong>。這樣它們就會出現在轉換報表裡,你能看到「每天有多少人真的完成計算」而不只是「有多少人進了頁面」。</p>
+  <div class="callout warn"><b>不要追太多事件。</b>追 5-8 個核心事件就夠了。追 50 個但沒人看報表 = 白做工。每多追一個事件就多一個要維護、要解讀的東西。先把最重要的 5 個追好、看懂、用來做決策,再考慮加新的。</div>
+
+  <!-- 16 -->
+  <h2 id="s16"><span class="no">16</span>GA4 x AdSense:看懂廣告收益從哪來</h2>
+  <p class="lead">AdSense 後台只告訴你「今天總共賺了多少」,但不告訴你「哪篇文章最賺錢」。<br>GA4 能幫你補上這塊拼圖。</p>
+  <h3>基本邏輯</h3>
+  <p>AdSense 的收益跟<strong>頁面瀏覽量直接相關</strong>:一個頁面被看越多次,上面的廣告曝光就越多,收益就越高。所以,找出你流量最高的頁面,那些頁面就是你的搖錢樹。</p>
+  <h3>實戰做法</h3>
+  <ol>
+    <li>GA4 報表 → 參與度 → 頁面和畫面 → 按<strong>瀏覽量</strong>排序。</li>
+    <li><b>前 10 名頁面 = 搖錢樹。</b>這些頁面貢獻了你大部分的廣告收入。要做的事:持續更新內容保持排名、加強從其他頁面到這些頁面的內部連結、確保這些頁面的載入速度夠快(慢了廣告來不及載入就被關掉)。</li>
+    <li><b>後 10 名頁面 = 考慮合併或重寫。</b>幾乎沒人看的頁面不會帶來廣告收入,還會稀釋你網站的整體品質訊號。把內容相近的頁面合併成一篇更完整的,或直接重寫標題和內容來瞄準更好的關鍵字。</li>
+  </ol>
+  <h3>AdSense RPM 怎麼看</h3>
+  <p>RPM = Revenue Per Mille,每 1000 次瀏覽的收益。計算方式:<code>RPM = (預估收益 / 網頁瀏覽量) x 1000</code>。</p>
+  <div class="kpi">
+    <div><div class="n">$1–3 USD</div><div class="l">工具型網站的典型 RPM</div></div>
+    <div><div class="n">$3–8 USD</div><div class="l">文章型/教學型網站的典型 RPM</div></div>
+  </div>
+  <p>工具站的 RPM 通常比文章站低,因為使用者來了就用計算器、用完就走,停留在頁面上看廣告的時間短。但工具站的優勢是<strong>回訪率高</strong>——同一個使用者會一直回來用,累積的總瀏覽量可以很可觀。</p>
+  <div class="callout"><b>提高 AdSense 收入最快的方法不是調廣告位置,是提高 page_view。</b>寫更多好文章、加強內部連結讓使用者多看幾頁、優化既有文章的 SEO 讓更多人從 Google 進來——這些都比在頁面上多塞一個廣告區塊有效得多。廣告位置微調頂多差 10-20%,流量翻倍收入就翻倍。</div>
+
+  <!-- 17 -->
+  <h2 id="s17"><span class="no">17</span>Looker Studio 免費儀表板:一頁看完所有數據</h2>
+  <p class="lead">每次要看數據都登入 GA4 翻報表、再開 GSC 看關鍵字、再開 AdSense 看收益——累不累?<br>Looker Studio 讓你做一張儀表板,一頁看完所有數據,而且完全免費。</p>
+  <h3>Looker Studio 是什麼</h3>
+  <p>Looker Studio(原名 Google Data Studio)是 Google 的免費資料視覺化工具。它能直接連接 GA4、Search Console、Google Sheets、BigQuery 等資料來源,拖拉排版做出互動式儀表板。做一次,之後每天自動更新。</p>
+  <h3>建議的單頁儀表板配置</h3>
+  <table>
+    <tr><th>位置</th><th>元件</th><th>資料來源</th></tr>
+    <tr><td>上排</td><td>KPI 卡片:使用者數、工作階段數、互動率、平均參與時間</td><td>GA4</td></tr>
+    <tr><td>中排左</td><td>流量管道圓餅圖 + 過去 28 天趨勢折線圖</td><td>GA4</td></tr>
+    <tr><td>中排右</td><td>熱門頁面表格(前 10 頁,含瀏覽量和互動率)</td><td>GA4</td></tr>
+    <tr><td>下排左</td><td>GSC 關鍵字排名表(前 20 個關鍵字,含曝光、點擊、排名)</td><td>Search Console</td></tr>
+    <tr><td>下排右</td><td>裝置分布:手機 vs 桌機 vs 平板</td><td>GA4</td></tr>
+  </table>
+  <h3>四步驟建立</h3>
+  <ol>
+    <li>開啟 <code>lookerstudio.google.com</code>,用你的 Google 帳號登入。</li>
+    <li>點「建立」→「資料來源」→ 選「Google Analytics」→ 選你的 GA4 資源 → 連結。</li>
+    <li>再新增一個資料來源 → 選「Search Console」→ 選你的網站 → 連結。</li>
+    <li>回到報表,從右側元件庫拖拉「計分卡」(KPI)、「表格」、「圓餅圖」、「時間序列」到畫布上,設定每個元件的維度和指標。</li>
+  </ol>
+  <div class="callout ok"><b>做一次就好,之後每天自動更新。</b>比每次登入 GA4 翻報表快 10 倍。每天早上花 30 秒掃一眼儀表板,有異常再點進 GA4 深入看。這是資深分析師的工作流程:先用儀表板做「早期警報」,不正常才花時間拆解。</div>
+  <h3>免費版限制</h3>
+  <p>Looker Studio 免費版的資料來源連線數和報表數量有上限,但對小站來說完全夠用。如果你的站每天流量在幾千以內,免費版不會遇到任何瓶頸。唯一要注意的是:如果報表裡的日期範圍拉太長(超過一年),查詢速度會變慢,建議預設用 28 天或 90 天。</p>
+  <div class="callout warn"><b>提醒:</b>Looker Studio 只是「讀取」你的 GA4 和 GSC 資料,不會修改任何設定。所以放心連,不會影響你的追蹤設定。但記得儀表板的分享權限要設好——預設是私人的,除非你主動分享,別人看不到。</div>
+
+  <hr>
+
+  <!-- Sources -->
+  <h2 id="src"><span class="no">★</span>資料來源</h2>
+  <p class="small">本手冊整理自 Google 官方說明文件與公認的 GA4 專家來源(2026 年現況),建議搭配原文深入:</p>
+  <ul class="src">
+    <li><a href="https://support.google.com/analytics/answer/9756891?hl=en">Default channel group — Google Analytics 官方說明</a></li>
+    <li><a href="https://support.google.com/analytics/answer/9383630?hl=en">About data thresholds — Google Analytics 官方說明</a></li>
+    <li><a href="https://support.google.com/analytics/answer/10327750?hl=en">Identify unwanted referrals(排除清單)— Google Analytics 官方說明</a></li>
+    <li><a href="https://developers.google.com/analytics/devguides/collection/ga4/reference/events">Recommended events — Google for Developers</a></li>
+    <li><a href="https://www.analyticsmania.com/post/default-channel-group-in-google-analytics-4/">Default channel group in GA4 — Analytics Mania</a></li>
+    <li><a href="https://www.analyticsmania.com/post/unassigned-in-google-analytics-4/">Unassigned in GA4 and how to fix it — Analytics Mania</a></li>
+    <li><a href="https://www.analyticsmania.com/post/thresholding-applied-in-google-analytics-4-do-this/">Thresholding applied in GA4 — Analytics Mania</a></li>
+    <li><a href="https://www.bounteous.com/insights/2025/12/05/ga4-attribution-issues-explained-not-set-unassigned-and-more/">GA4 Attribution Issues: (not set), Unassigned & More — Bounteous</a></li>
+    <li><a href="https://www.optimizesmart.com/self-referral-google-analytics-4-referral-exclusion-ga4/">Self-referral & referral exclusion in GA4 — Optimize Smart</a></li>
+    <li><a href="https://optimizesmart.com/blog/ga4-unassigned-traffic-causes-and-how-to-fix-it-fast/">GA4 Unassigned traffic causes & fixes — Optimize Smart</a></li>
+    <li><a href="https://www.semrush.com/blog/ga4-engagement-rate/">What Is Engagement Rate in GA4 — Semrush</a></li>
+    <li><a href="https://www.webfx.com/blog/marketing/ga4-event-benchmarks/">GA4 Event Benchmarks 2026 — WebFX</a></li>
+    <li><a href="https://www.mauroromanella.com/ga4-data-quality-sampling-thresholding-and-cardinality-explained/">GA4 Data Quality: Sampling, Thresholding & Cardinality — Mauro Romanella</a></li>
+    <li><a href="https://support.google.com/analytics/answer/10737381">Google Analytics 4 and Search Console integration — Google 官方說明</a></li>
+    <li><a href="https://support.google.com/analytics/answer/12229021">GA4 custom events guide — Google 官方說明</a></li>
+    <li><a href="https://support.google.com/looker-studio/answer/6370353">Looker Studio GA4 connector — Google 官方說明</a></li>
+    <li><a href="https://support.google.com/adsense/answer/4410176">AdSense revenue optimization — Google 官方說明</a></li>
+    <li><a href="https://www.analyticsmania.com/post/google-analytics-4-for-small-websites/">GA4 for small websites best practices — Analytics Mania</a></li>
+  </ul>
+
+  <footer>
+    GA4 老手判讀手冊 · 自學教材 · 整理自公開官方文件與專家來源<br>
+    SEO 業界與 GA4 介面更新快,操作路徑請以你當下的後台與官方文件為準。
+  </footer>
+
+</div>
+</body>
+</html>
